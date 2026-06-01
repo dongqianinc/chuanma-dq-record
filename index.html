@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>川麻定缺记录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 12px;
+            font-size: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .game-board {
+            background: white;
+            border-radius: 16px;
+            padding: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .score-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 12px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+        
+        .score-item {
+            text-align: center;
+        }
+        
+        .score-item label {
+            display: block;
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+        
+        .score-item .value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .players {
+            display: grid;
+            grid-template-areas:
+                ". opponent ."
+                "left . right"
+                ". self .";
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .player {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 12px;
+            padding: 10px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        
+        .player:active {
+            transform: scale(0.98);
+        }
+        
+        .player.self {
+            grid-area: self;
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+        }
+        
+        .player.opponent {
+            grid-area: opponent;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+        }
+        
+        .player.left {
+            grid-area: left;
+            background: linear-gradient(135deg, #d299c2 0%, #fef9d7 100%);
+        }
+        
+        .player.right {
+            grid-area: right;
+            background: linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%);
+        }
+        
+        .player-name {
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .suit-selector {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+        }
+        
+        .suit-btn {
+            flex: 1;
+            padding: 10px 6px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .suit-btn.selected {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+        
+        .suit-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .btn {
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn:active {
+            transform: scale(0.95);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        .history {
+            background: #f9f9f9;
+            border-radius: 10px;
+            padding: 12px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        
+        .history h3 {
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #333;
+        }
+        
+        .history-item {
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            font-size: 13px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .history-item .round {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 4px;
+        }
+        
+        .history-item .details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .empty-history {
+            text-align: center;
+            color: #999;
+            padding: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🀄 川麻定缺记录</h1>
+        
+        <div class="game-board">
+            <div class="score-info">
+                <div class="score-item">
+                    <label>当前局数</label>
+                    <div class="value" id="roundNum">1</div>
+                </div>
+                <div class="score-item">
+                    <label>已记录</label>
+                    <div class="value" id="recorded">0</div>
+                </div>
+            </div>
+            
+            <div class="players">
+                <div class="player opponent">
+                    <div class="player-name">对家</div>
+                    <div class="suit-selector">
+                        <button class="suit-btn" onclick="selectSuit('opponent', '万')">万</button>
+                        <button class="suit-btn" onclick="selectSuit('opponent', '条')">条</button>
+                        <button class="suit-btn" onclick="selectSuit('opponent', '筒')">筒</button>
+                    </div>
+                </div>
+                
+                <div class="player left">
+                    <div class="player-name">上家</div>
+                    <div class="suit-selector">
+                        <button class="suit-btn" onclick="selectSuit('left', '万')">万</button>
+                        <button class="suit-btn" onclick="selectSuit('left', '条')">条</button>
+                        <button class="suit-btn" onclick="selectSuit('left', '筒')">筒</button>
+                    </div>
+                </div>
+                
+                <div class="player right">
+                    <div class="player-name">下家</div>
+                    <div class="suit-selector">
+                        <button class="suit-btn" onclick="selectSuit('right', '万')">万</button>
+                        <button class="suit-btn" onclick="selectSuit('right', '条')">条</button>
+                        <button class="suit-btn" onclick="selectSuit('right', '筒')">筒</button>
+                    </div>
+                </div>
+                
+                <div class="player self">
+                    <div class="player-name">自己</div>
+                    <div class="suit-selector">
+                        <button class="suit-btn" onclick="selectSuit('self', '万')">万</button>
+                        <button class="suit-btn" onclick="selectSuit('self', '条')">条</button>
+                        <button class="suit-btn" onclick="selectSuit('self', '筒')">筒</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="buttons">
+                <button class="btn btn-primary" onclick="saveRound()">保存本局</button>
+                <button class="btn btn-secondary" onclick="clearSelection()">清空选择</button>
+            </div>
+            
+            <div class="history">
+                <h3>📋 历史记录</h3>
+                <div id="historyList">
+                    <div class="empty-history">暂无记录</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let currentRound = 1;
+        let selections = {
+            self: null,
+            opponent: null,
+            left: null,
+            right: null
+        };
+        let history = JSON.parse(localStorage.getItem('mahjongHistory') || '[]');
+        
+        function selectSuit(player, suit) {
+            selections[player] = suit;
+            updateButtons(player);
+            updateRecordedCount();
+        }
+        
+        function updateButtons(player) {
+            const playerDiv = document.querySelector(`.player.${player}`);
+            const buttons = playerDiv.querySelectorAll('.suit-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('selected');
+                if (btn.textContent === selections[player]) {
+                    btn.classList.add('selected');
+                }
+            });
+        }
+        
+        function updateRecordedCount() {
+            let count = 0;
+            Object.values(selections).forEach(s => {
+                if (s) count++;
+            });
+            document.getElementById('recorded').textContent = count;
+        }
+        
+        function saveRound() {
+            const hasSelection = Object.values(selections).some(s => s !== null);
+            if (!hasSelection) {
+                alert('请至少选择一个定缺！');
+                return;
+            }
+            
+            const record = {
+                round: currentRound,
+                time: new Date().toLocaleTimeString(),
+                selections: { ...selections }
+            };
+            
+            history.unshift(record);
+            localStorage.setItem('mahjongHistory', JSON.stringify(history));
+            
+            currentRound++;
+            document.getElementById('roundNum').textContent = currentRound;
+            
+            clearSelection();
+            renderHistory();
+        }
+        
+        function clearSelection() {
+            selections = {
+                self: null,
+                opponent: null,
+                left: null,
+                right: null
+            };
+            ['self', 'opponent', 'left', 'right'].forEach(player => {
+                const playerDiv = document.querySelector(`.player.${player}`);
+                const buttons = playerDiv.querySelectorAll('.suit-btn');
+                buttons.forEach(btn => btn.classList.remove('selected'));
+            });
+            updateRecordedCount();
+        }
+        
+        function renderHistory() {
+            const historyList = document.getElementById('historyList');
+            if (history.length === 0) {
+                historyList.innerHTML = '<div class="empty-history">暂无记录</div>';
+                return;
+            }
+            
+            historyList.innerHTML = history.map(record => `
+                <div class="history-item">
+                    <div class="round">第 ${record.round} 局 - ${record.time}</div>
+                    <div class="details">
+                        <div>自己: ${record.selections.self || '-'}</div>
+                        <div>对家: ${record.selections.opponent || '-'}</div>
+                        <div>上家: ${record.selections.left || '-'}</div>
+                        <div>下家: ${record.selections.right || '-'}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        renderHistory();
+    </script>
+</body>
+</html>
